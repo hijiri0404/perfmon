@@ -12,7 +12,7 @@ CONFTRACK_TIME="${CONFTRACK_TIME:-02:00}"
 CONFTRACK_MAX_FILE_SIZE="${CONFTRACK_MAX_FILE_SIZE:-524288}"
 CONFTRACK_EXCLUDE_PATHS="${CONFTRACK_EXCLUDE_PATHS:-/etc/pki:/etc/ssl/certs:/etc/ssh/ssh_host_*:/etc/selinux/targeted/active:/etc/alternatives:/etc/ld.so.cache:/etc/udev/hwdb.bin}"
 CONFTRACK_METADATA_ONLY_PATHS="${CONFTRACK_METADATA_ONLY_PATHS:-/etc/shadow:/etc/gshadow}"
-PERFMON_VERSION="${PERFMON_VERSION:-1.4.0}"
+PERFMON_VERSION="${PERFMON_VERSION:-1.4.1}"
 
 # ---------------------------------------------------------------------------
 # 内部変数（ステートキャッシュ）

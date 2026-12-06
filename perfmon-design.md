@@ -373,7 +373,19 @@ D 状態が長時間継続する場合（数分以上）、ディスク IO ハ�
 > **注意**: lsof の出力は1スナップショットあたり数千〜数万行になる場合がある。日付ローテーション後は gzip 圧縮されるため、長期保持でもディスク消費は抑えられる。
 
 ### dmesg（dmesg_YYYYMMDD.log）
-`dmesg -w -T` でカーネルのリングバッファ新着メッセージをリアルタイムに追跡する。行頭に収集時刻（gawk 付与）、続いてカーネルイベント発生時刻（`-T` オプション付与）の 2 段のタイムスタンプとなる。OOM Killer 発動・ディスクエラー・ハードウェア障害の記録に使用する。
+カーネルの**新着メッセージだけ**をリアルタイムに追跡する。行頭に収集時刻（gawk 付与）、続いてカーネルイベント発生時刻の 2 段のタイムスタンプとなる。OOM Killer 発動・ディスクエラー・ハードウェア障害の記録に使用する。
+
+使うコマンドは起動時に次の優先順で決める（v1.4.1〜）。
+
+| 優先 | コマンド | 条件 | 2段目の時刻の形式 |
+|---|---|---|---|
+| 1 | `dmesg -W -T` | `dmesg` が `--follow-new` に対応（RHEL 9/10 等。RHEL 8 の util-linux 2.32 は非対応） | `[Sun Dec  6 10:22:26 2026]` |
+| 2 | `journalctl -k -f -n 0 -q -o short-iso` | 上記に非対応で journalctl がある（RHEL 8 等） | `2026-12-06T10:24:05+0900 <host> kernel:` |
+| 3 | `dmesg -w -T` | どちらも使えない場合のみ（起動ログに WARN を出す） | 1 と同じ |
+
+> **v1.4.0 以前の不具合**: `dmesg -w` は起動時にリングバッファの既存メッセージを全て出力してから追跡を始める。日付ローテーション（毎日 0 時）とサービス再起動のたびにコレクタを再起動するため、起動以来のカーネルメッセージが毎回まるごと再記録され、過去の OOM が当日の行として現れていた。
+>
+> **トレードオフ**: 新着のみの追跡なので、perfmon が停止していた間（再起動・日付切替の数秒を含む）のメッセージは dmesg ログに残らない。その期間は `journalctl -k` か `dmesg -T` で確認する。
 
 ```
 収集時刻                  カーネルイベント発生時刻          メッセージ
@@ -445,7 +457,7 @@ vmstat/iostat/pidstat/mpstat/sar はいずれも起動直後の最初の出力�
 generated=2026-02-01 02:00:00
 hostname=webserver01
 conftrack_dirs=/etc /var/spool/cron /root /usr/lib/systemd/system
-perfmon_version=1.4.0
+perfmon_version=1.4.1
 
 ###FILE### /etc/hostname
 size=20
@@ -574,7 +586,7 @@ sudo yum remove perfmon
 
 ## 運用メモ
 
-- ログは `RETENTION_DAYS`（デフォルト7日）で自動削除される
+- ログは `RETENTION_DAYS`（デフォルト31日）で自動削除される
 - 設定変更後は `systemctl restart perfmon` で反映
 - `perfmon-save` はいつでも手動実行可能。実行時点の全ログファイルをまとめてzip化する
 - zip出力先: `/tmp/perfmon_<HOSTNAME>_<YYYYMMDD_HHMMSS>.zip`
