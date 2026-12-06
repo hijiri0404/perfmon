@@ -1,5 +1,5 @@
 Name:           perfmon
-Version:        1.4.0
+Version:        1.4.1
 Release:        1%{?dist}
 Summary:        System performance monitor (CPU/Memory/Disk IO/Network)
 License:        MIT
@@ -69,6 +69,14 @@ fi
 systemctl daemon-reload >/dev/null 2>&1 || :
 
 %changelog
+* Sun Dec 06 2026 hijiri - 1.4.1-1
+- Fix: dmesg log duplicated the whole kernel ring buffer on every daily
+  rotation and service restart (dmesg -w replays existing messages).
+  Now follows new messages only: dmesg -W (--follow-new) when supported,
+  otherwise journalctl -k -f -n 0 (e.g. RHEL 8 / util-linux 2.32)
+- Fix: RETENTION_DAYS fallback default in collector was still 7; now 31
+  (matches perfmon.conf)
+
 * Sat Feb 21 2026 hijiri - 1.4.0-1
 - Add conftrack: system config file change tracking
 - Monthly master snapshot on 1st of month and on install

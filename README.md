@@ -52,13 +52,13 @@ cp perfmon.spec ~/rpmbuild/SPECS/
 rpmbuild -bb ~/rpmbuild/SPECS/perfmon.spec
 ```
 
-成果物: `~/rpmbuild/RPMS/noarch/perfmon-1.4.0-1.*.noarch.rpm`
+成果物: `~/rpmbuild/RPMS/noarch/perfmon-1.4.1-1.*.noarch.rpm`
 
 ## インストール・運用
 
 ```bash
 # インストール（依存パッケージも自動解決）
-sudo yum localinstall ~/rpmbuild/RPMS/noarch/perfmon-1.4.0-1.*.noarch.rpm
+sudo yum localinstall ~/rpmbuild/RPMS/noarch/perfmon-1.4.1-1.*.noarch.rpm
 
 # 稼働確認
 systemctl status perfmon
@@ -109,7 +109,7 @@ sudo yum remove perfmon
 | dstate_YYYYMMDD.log | `ps` D状態フィルタ | D状態プロセス（PID/PPID/wchan/フルコマンド付き） |
 | connections_YYYYMMDD.log | `ss -tunap` | TCP/UDP全ソケット一覧（LISTEN含む、プロセス付き） |
 | lsof_YYYYMMDD.log | `lsof -n -P` | プロセス別オープンファイル一覧 |
-| dmesg_YYYYMMDD.log | `dmesg -w -T` | カーネルメッセージ（OOM/ディスクエラー/HW障害） |
+| dmesg_YYYYMMDD.log | `dmesg -W -T`（非対応環境は `journalctl -k -f -n 0`） | カーネルメッセージ（OOM/ディスクエラー/HW障害）。新着のみ記録 |
 
 全行に収集タイムスタンプを付与。起動直後の起動時平均（since boot）は除外し、最初の計測区間から記録する。日付変更時にファイル自動切り替え。
 

@@ -9,7 +9,7 @@ if [[ -f "$CONF" ]]; then
 fi
 INTERVAL="${INTERVAL:-60}"
 LSOF_INTERVAL="${LSOF_INTERVAL:-300}"
-RETENTION_DAYS="${RETENTION_DAYS:-7}"
+RETENTION_DAYS="${RETENTION_DAYS:-31}"  # perfmon.conf の既定値と合わせる
 LOG_DIR="${LOG_DIR:-/opt/perfmon/log}"
 
 mkdir -p "$LOG_DIR"
@@ -319,11 +319,25 @@ start_lsof() {
 }
 
 # dmesg 収集（カーネルメッセージ：OOM/ディスクエラー/ハードウェア障害の記録）
-# dmesg -w でリングバッファの新着メッセージをリアルタイムに追跡する
-# -T で人間が読めるカーネルイベント時刻を付与し、行頭に収集時刻も追加する
+# 新着メッセージだけをリアルタイムに追跡し、行頭に収集時刻を追加する。
+# dmesg -w は起動時にリングバッファの既存メッセージを全て出力してから追跡を始めるため、
+# 日付ローテーションやサービス再起動のたびに過去のメッセージが重複記録されていた。
+# そのため既存分を出さない方法を次の優先順で使う:
+#   1. dmesg -W -T（--follow-new 対応の util-linux。例: RHEL 9 以降）
+#   2. journalctl -k -f -n 0（古い util-linux の環境。例: RHEL 8）
+#   3. dmesg -w -T（どちらも無い場合のみ。重複が起きる旧来の動作）
 start_dmesg() {
     local date_suffix=$1
-    dmesg -w -T 2>/dev/null | gawk '{
+    local -a cmd
+    if dmesg --help 2>&1 | grep -q -- '--follow-new'; then
+        cmd=(dmesg -W -T)
+    elif command -v journalctl >/dev/null 2>&1; then
+        cmd=(journalctl -k -f -n 0 -q -o short-iso)
+    else
+        echo "$(date '+%Y-%m-%d %H:%M:%S') WARN: dmesg --follow-new/journalctl unavailable; dmesg log may contain duplicates"
+        cmd=(dmesg -w -T)
+    fi
+    "${cmd[@]}" 2>/dev/null | gawk '{
         print strftime("%Y-%m-%d %H:%M:%S"), $0
         fflush()
     }' >> "${LOG_DIR}/dmesg_${date_suffix}.log" &
